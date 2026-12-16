@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write  # Required to create releases and upload assets
+      id-token: write  # Lets NuGet/login exchange a GitHub OIDC token for a short-lived nuget.org API key (Trusted Publishing)
 
     steps:
     - name: Checkout code
@@ -47,10 +48,16 @@ jobs:
           --output ./artifacts \
           /p:PackageVersion=${{ steps.get_version.outputs.VERSION }}
 
+    - name: NuGet login (OIDC → temporary API key)
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: joancomasfdz # nuget.org profile name (public, not a secret)
+
     - name: Publish to NuGet.org
       run: |
         dotnet nuget push ./artifacts/*.nupkg \
-          --api-key ${{ secrets.NUGET_API_KEY }} \
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }} \
           --source https://api.nuget.org/v3/index.json \
           --skip-duplicate
 
